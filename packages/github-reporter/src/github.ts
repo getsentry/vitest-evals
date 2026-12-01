@@ -36,6 +36,11 @@ export type PublishCheckRunResult =
     };
 
 const DEFAULT_CHECK_NAME = "vitest-evals";
+const CHECK_CONCLUSIONS = {
+  passed: "success",
+  failed: "failure",
+  neutral: "neutral",
+} as const;
 const MAX_CHECK_SUMMARY_LENGTH = 64_000;
 const CHECK_SUMMARY_TRUNCATION_SUFFIX =
   "\n\n[truncated for GitHub Check Run]\n";
@@ -193,7 +198,7 @@ function buildCheckRunPayload(
 
   return {
     status: "completed",
-    conclusion: gate.ok ? "success" : "failure",
+    conclusion: CHECK_CONCLUSIONS[gate.status],
     completed_at: new Date().toISOString(),
     ...(detailsUrl ? { details_url: detailsUrl } : {}),
     output: {

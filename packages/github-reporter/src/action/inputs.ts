@@ -15,6 +15,7 @@ export type ActionInputs = {
   softFail?: boolean;
   minPassRate?: number;
   minScoreAverage?: number;
+  belowMinimum: "failure" | "neutral";
   maxAnnotations?: number;
   maxFailures?: number;
   sha?: string;
@@ -40,6 +41,7 @@ export function parseActionInputs(
     softFail: parseOptionalBooleanInput(getInput(env, "soft-fail")),
     minPassRate: parseOptionalRatio(getInput(env, "min-pass-rate")),
     minScoreAverage: parseOptionalRatio(getInput(env, "min-score-average")),
+    belowMinimum: parseBelowMinimum(getInput(env, "below-minimum")),
     maxAnnotations: parseOptionalInteger(getInput(env, "max-annotations")),
     maxFailures: parseOptionalInteger(getInput(env, "max-failures")),
     sha: getInput(env, "sha") || undefined,
@@ -71,6 +73,16 @@ function parseOptionalBooleanInput(value: string) {
     return undefined;
   }
   return parseBooleanInput(value, false);
+}
+
+function parseBelowMinimum(value: string) {
+  if (!value || value === "failure") {
+    return "failure";
+  }
+  if (value === "neutral") {
+    return "neutral";
+  }
+  throw new Error(`Invalid below-minimum input: ${value}`);
 }
 
 function parseOptionalInteger(value: string) {

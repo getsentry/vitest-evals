@@ -71,6 +71,10 @@ the gate decision (for example `Eval pass rate 63.7% — required 80.0%`) instea
 of failing on any single case. Quality misses stay visible as warnings when the
 suite is still above the floor.
 
+Add `below-minimum: neutral` to treat the minimum as a baseline instead of a
+merge gate. A report below it gets a neutral Check Run and the step does not
+fail. Hard failures, such as no eval cases, still fail.
+
 ## Usage And Cost
 
 The job summary and Check Run show three rows:
@@ -253,6 +257,7 @@ them.
 | `soft-fail` | auto | Keep the step green when a published Check Run owns a failed gate. Defaults to true only after a successful Check Run publish. |
 | `min-pass-rate` | unset | Minimum fraction of eval cases that must pass (`0`-`1`). |
 | `min-score-average` | unset | Minimum average eval score across scored cases (`0`-`1`). |
+| `below-minimum` | `failure` | Result when a report misses a minimum: `failure` or `neutral`. Hard failures still fail. |
 | `max-annotations` | unset | Maximum number of failure annotations to publish. Check Run annotations are capped at 50 by GitHub. |
 | `max-failures` | unset | Maximum number of detailed failures to include in summaries and checks. |
 
@@ -260,7 +265,7 @@ them.
 
 | Output | Description |
 | --- | --- |
-| `status` | Effective CI status: `passed` or `failed`. Follows the gate when one is configured; otherwise mirrors the raw report. |
+| `status` | Effective CI status: `passed`, `failed`, or `neutral`. Follows the gate when one is configured; otherwise mirrors the raw report. |
 | `results-count` | Number of Vitest JSON result files included. |
 | `evals-total` | Total eval cases included in the report. |
 | `evals-passed` | Passed eval cases included in the report. |

@@ -26,6 +26,7 @@ async function main() {
     softFail: inputs.softFail,
     minPassRate: inputs.minPassRate,
     minScoreAverage: inputs.minScoreAverage,
+    belowMinimum: inputs.belowMinimum,
     maxAnnotations: inputs.maxAnnotations,
     maxFailures: inputs.maxFailures,
     sha: inputs.sha,

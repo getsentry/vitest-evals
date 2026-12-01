@@ -14823,14 +14823,11 @@ function evaluateEvalGate(report, policy = {}) {
     };
   }
   if (minPassRate !== void 0 && (passRate === null || passRate + Number.EPSILON < minPassRate)) {
-    return {
-      ok: false,
-      status: "failed",
-      enforced: true,
+    return belowMinimumResult(policy, {
       passRate,
       title: `Eval pass rate ${formatPercent(passRate)} \u2014 required ${formatPercent(minPassRate)}`,
       message: `pass rate is below the minimum: ${counts}; minimum ${formatPercent(minPassRate)}`
-    };
+    });
   }
   if (minScoreAverage !== void 0) {
     const average = report.score?.average;
@@ -14845,14 +14842,11 @@ function evaluateEvalGate(report, policy = {}) {
       };
     }
     if (average + Number.EPSILON < minScoreAverage) {
-      return {
-        ok: false,
-        status: "failed",
-        enforced: true,
+      return belowMinimumResult(policy, {
         passRate,
         title: `Average score ${formatScore(average)} \u2014 required ${formatScore(minScoreAverage)}`,
         message: `average score is below the minimum: ${counts}; minimum ${formatScore(minScoreAverage)}`
-      };
+      });
     }
   }
   return {
@@ -14877,10 +14871,20 @@ function formatPercent(value) {
   return `${(value * 100).toFixed(1)}%`;
 }
 function renderGateWorkflowCommand(gate) {
-  if (gate.ok || !gate.enforced) {
+  if (!gate.enforced || gate.status === "passed") {
     return void 0;
   }
-  return `::error title=${escapeCommandProperty(gate.title)}::${escapeCommandData(gate.message)}`;
+  const command = gate.status === "neutral" ? "warning" : "error";
+  return `::${command} title=${escapeCommandProperty(gate.title)}::${escapeCommandData(gate.message)}`;
+}
+function belowMinimumResult(policy, result) {
+  const neutral = policy.belowMinimum === "neutral";
+  return {
+    ...result,
+    ok: neutral,
+    status: neutral ? "neutral" : "failed",
+    enforced: true
+  };
 }
 function resolveMinPassRate(policy) {
   const configured = policy.minPassRate;
@@ -15285,6 +15289,11 @@ function formatCaseUsage(testCase) {
 
 // src/github.ts
 var DEFAULT_CHECK_NAME = "vitest-evals";
+var CHECK_CONCLUSIONS = {
+  passed: "success",
+  failed: "failure",
+  neutral: "neutral"
+};
 var MAX_CHECK_SUMMARY_LENGTH = 64e3;
 var CHECK_SUMMARY_TRUNCATION_SUFFIX = "\n\n[truncated for GitHub Check Run]\n";
 function resolveCheckSha(env = process.env, options = {}) {
@@ -15386,7 +15395,7 @@ function buildCheckRunPayload(report, options, detailsUrl) {
   });
   return {
     status: "completed",
-    conclusion: gate.ok ? "success" : "failure",
+    conclusion: CHECK_CONCLUSIONS[gate.status],
     completed_at: (/* @__PURE__ */ new Date()).toISOString(),
     ...detailsUrl ? { details_url: detailsUrl } : {},
     output: {
@@ -15506,7 +15515,8 @@ async function publishEvalReport(options) {
   const gate = evaluateEvalGate(report, {
     failOnFailures: options.failOnFailures,
     minPassRate: options.minPassRate,
-    minScoreAverage: options.minScoreAverage
+    minScoreAverage: options.minScoreAverage,
+    belowMinimum: options.belowMinimum
   });
   const summary = renderJobSummary(report, {
     maxFailures: options.maxFailures,
@@ -15602,6 +15612,7 @@ function parseActionInputs(env = process.env) {
     softFail: parseOptionalBooleanInput(getInput(env, "soft-fail")),
     minPassRate: parseOptionalRatio(getInput(env, "min-pass-rate")),
     minScoreAverage: parseOptionalRatio(getInput(env, "min-score-average")),
+    belowMinimum: parseBelowMinimum(getInput(env, "below-minimum")),
     maxAnnotations: parseOptionalInteger(getInput(env, "max-annotations")),
     maxFailures: parseOptionalInteger(getInput(env, "max-failures")),
     sha: getInput(env, "sha") || void 0
@@ -15630,6 +15641,15 @@ function parseOptionalBooleanInput(value) {
     return void 0;
   }
   return parseBooleanInput(value, false);
+}
+function parseBelowMinimum(value) {
+  if (!value || value === "failure") {
+    return "failure";
+  }
+  if (value === "neutral") {
+    return "neutral";
+  }
+  throw new Error(`Invalid below-minimum input: ${value}`);
 }
 function parseOptionalInteger(value) {
   if (!value) {
@@ -15673,6 +15693,7 @@ async function main() {
     softFail: inputs.softFail,
     minPassRate: inputs.minPassRate,
     minScoreAverage: inputs.minScoreAverage,
+    belowMinimum: inputs.belowMinimum,
     maxAnnotations: inputs.maxAnnotations,
     maxFailures: inputs.maxFailures,
     sha: inputs.sha,

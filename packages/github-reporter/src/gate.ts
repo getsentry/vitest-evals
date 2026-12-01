@@ -23,6 +23,12 @@ export type EvalGatePolicy = {
    * stricter value.
    */
   failOnFailures?: boolean;
+  /**
+   * What a report gets when it misses a minimum. `"neutral"` reports the miss
+   * without failing CI. Hard failures, such as an empty report, still fail.
+   * Defaults to `"failure"`.
+   */
+  belowMinimum?: "failure" | "neutral";
 };
 
 /** Result of applying a gate policy to a combined eval report. */
@@ -30,7 +36,7 @@ export type EvalGateResult = {
   /** Whether the configured policy accepts this report. */
   ok: boolean;
   /** Compact status used by action outputs and summaries. */
-  status: "passed" | "failed";
+  status: "passed" | "failed" | "neutral";
   /** True when any gate input was configured. */
   enforced: boolean;
   /** Eval pass rate when the report includes at least one eval case. */
@@ -126,14 +132,11 @@ export function evaluateEvalGate(
     minPassRate !== undefined &&
     (passRate === null || passRate + Number.EPSILON < minPassRate)
   ) {
-    return {
-      ok: false,
-      status: "failed",
-      enforced: true,
+    return belowMinimumResult(policy, {
       passRate,
       title: `Eval pass rate ${formatPercent(passRate)} — required ${formatPercent(minPassRate)}`,
       message: `pass rate is below the minimum: ${counts}; minimum ${formatPercent(minPassRate)}`,
-    };
+    });
   }
 
   if (minScoreAverage !== undefined) {
@@ -149,14 +152,11 @@ export function evaluateEvalGate(
       };
     }
     if (average + Number.EPSILON < minScoreAverage) {
-      return {
-        ok: false,
-        status: "failed",
-        enforced: true,
+      return belowMinimumResult(policy, {
         passRate,
         title: `Average score ${formatScore(average)} — required ${formatScore(minScoreAverage)}`,
         message: `average score is below the minimum: ${counts}; minimum ${formatScore(minScoreAverage)}`,
-      };
+      });
     }
   }
 
@@ -186,12 +186,26 @@ export function formatPercent(value: number | null | undefined) {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-/** Build a suite-level workflow annotation for a failed enforced gate. */
+/** Build a suite-level workflow annotation for a failed or neutral enforced gate. */
 export function renderGateWorkflowCommand(gate: EvalGateResult) {
-  if (gate.ok || !gate.enforced) {
+  if (!gate.enforced || gate.status === "passed") {
     return undefined;
   }
-  return `::error title=${escapeCommandProperty(gate.title)}::${escapeCommandData(gate.message)}`;
+  const command = gate.status === "neutral" ? "warning" : "error";
+  return `::${command} title=${escapeCommandProperty(gate.title)}::${escapeCommandData(gate.message)}`;
+}
+
+function belowMinimumResult(
+  policy: EvalGatePolicy,
+  result: Pick<EvalGateResult, "passRate" | "title" | "message">,
+): EvalGateResult {
+  const neutral = policy.belowMinimum === "neutral";
+  return {
+    ...result,
+    ok: neutral,
+    status: neutral ? "neutral" : "failed",
+    enforced: true,
+  };
 }
 
 function resolveMinPassRate(policy: EvalGatePolicy) {
