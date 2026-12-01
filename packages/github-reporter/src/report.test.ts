@@ -786,6 +786,38 @@ describe("evaluateEvalGate", () => {
     expect(gate.message).toContain("test failure outside eval cases");
   });
 
+  test("reports a miss below the minimum as neutral when configured", () => {
+    const report = collectEvalReport(sampleJson, { workspace: "/repo" });
+    report.totals.evalTotal = 102;
+    report.totals.evalPassed = 65;
+    report.totals.evalFailed = 37;
+    report.score = { average: 0.72, minimum: 0.2 };
+
+    const gate = evaluateEvalGate(report, {
+      minPassRate: 0.8,
+      belowMinimum: "neutral",
+    });
+
+    expect(gate.ok).toBe(true);
+    expect(gate.status).toBe("neutral");
+    expect(renderGateWorkflowCommand(gate)).toMatch(/^::warning title=/);
+  });
+
+  test("keeps hard failures failed when below-minimum is neutral", () => {
+    const report = collectEvalReport(sampleJson, { workspace: "/repo" });
+    report.totals.evalTotal = 0;
+    report.totals.evalPassed = 0;
+    report.totals.evalFailed = 0;
+
+    const gate = evaluateEvalGate(report, {
+      minPassRate: 0.8,
+      belowMinimum: "neutral",
+    });
+
+    expect(gate.ok).toBe(false);
+    expect(gate.status).toBe("failed");
+  });
+
   test("treats fail-on-failures as a 100% pass-rate floor", () => {
     const report = collectEvalReport(sampleJson, { workspace: "/repo" });
     const gate = evaluateEvalGate(report, { failOnFailures: true });
@@ -813,6 +845,7 @@ describe("parseActionInputs", () => {
         "INPUT_SOFT-FAIL": "false",
         "INPUT_MIN-PASS-RATE": "0.8",
         "INPUT_MIN-SCORE-AVERAGE": "0.75",
+        "INPUT_BELOW-MINIMUM": "neutral",
         "INPUT_CHECK-NAME": "sharded evals",
         "INPUT_MAX-FAILURES": "5",
         INPUT_SHA: "deadbeef",
@@ -827,6 +860,7 @@ describe("parseActionInputs", () => {
       softFail: false,
       minPassRate: 0.8,
       minScoreAverage: 0.75,
+      belowMinimum: "neutral",
       checkName: "sharded evals",
       maxFailures: 5,
       sha: "deadbeef",
@@ -1410,6 +1444,37 @@ describe("publishCheckRun", () => {
     expect(body.output.summary).toContain("| Requirements |");
     expect(body.output.summary).toContain("### Cases Below Target");
     expect(body.output.annotations[0]?.annotation_level).toBe("warning");
+  });
+
+  test("publishes a neutral Check Run for a neutral gate", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ id: 127 }),
+      text: async () => "",
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const report = collectEvalReport(sampleJson, { workspace: "/repo" });
+    report.totals.evalTotal = 10;
+    report.totals.evalPassed = 7;
+    report.totals.evalFailed = 3;
+    const gate = evaluateEvalGate(report, {
+      minPassRate: 0.8,
+      belowMinimum: "neutral",
+    });
+
+    await publishCheckRun(report, {
+      token: "token",
+      repository: "getsentry/vitest-evals",
+      sha: "abc123",
+      gate,
+    });
+
+    const [, request] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      { body: string },
+    ];
+    expect(JSON.parse(request.body).conclusion).toBe("neutral");
   });
 
   test("caps Check Run summary at GitHub's summary length limit", async () => {

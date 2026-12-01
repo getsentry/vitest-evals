@@ -47,6 +47,10 @@ inputs:
   min-score-average:
     description: "Minimum average eval score across scored cases (0-1)."
     required: false
+  below-minimum:
+    description: "Result when a report misses min-pass-rate or min-score-average: failure or neutral. Neutral publishes a neutral Check Run and never fails the step. Hard failures, such as no eval cases, still fail."
+    required: false
+    default: "failure"
   max-annotations:
     description: "Maximum number of failure annotations to publish. Check Run annotations are capped at 50."
     required: false
@@ -56,7 +60,7 @@ inputs:
 
 outputs:
   status:
-    description: "Effective CI status: passed or failed. Follows the configured gate when set; otherwise mirrors the raw report."
+    description: "Effective CI status: passed, failed, or neutral. Follows the configured gate when set; otherwise mirrors the raw report."
   results-count:
     description: "Number of Vitest JSON result files included."
   evals-total:

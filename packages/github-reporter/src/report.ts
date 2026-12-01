@@ -85,6 +85,7 @@ export async function publishEvalReport(
     failOnFailures: options.failOnFailures,
     minPassRate: options.minPassRate,
     minScoreAverage: options.minScoreAverage,
+    belowMinimum: options.belowMinimum,
   });
   const summary = renderJobSummary(report, {
     maxFailures: options.maxFailures,

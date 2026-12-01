@@ -138,7 +138,7 @@ the step stays green unless you set `fail-on-failures` / a floor. Use the
     publish-check: true
     min-pass-rate: 0.8
 
-# ${{ steps.report.outputs.status }}       # passed | failed (gate decision)
+# ${{ steps.report.outputs.status }}       # passed | failed | neutral (gate decision)
 # ${{ steps.report.outputs.gate-title }}   # Eval pass rate 90.0% — floor 80.0%
 # ${{ steps.report.outputs.pass-rate }}    # 0.90
 # ${{ steps.report.outputs.evals-failed }} # raw miss count
@@ -146,6 +146,23 @@ the step stays green unless you set `fail-on-failures` / a floor. Use the
 ```
 
 `fail-on-failures: true` is equivalent to `min-pass-rate: 1`.
+
+### Neutral below a minimum
+
+Set `below-minimum: neutral` when a minimum is a baseline to report against,
+not a merge gate. A report at or above the minimum is green. A report below it
+gets a neutral Check Run, a warning annotation, and `status: neutral`, and the
+step does not fail. Hard failures, such as non-eval test failures or no eval
+cases, still fail.
+
+```yaml
+- uses: getsentry/vitest-evals@v0
+  with:
+    results: eval-results/*.json
+    publish-check: true
+    min-pass-rate: 0.85
+    below-minimum: neutral
+```
 
 ### Job summary only (no Check Run)
 
@@ -262,6 +279,7 @@ on the reducer.
 | `soft-fail` | auto | Keep the step green when a published Check Run owns a failed gate. Defaults to true only after a successful Check Run publish. |
 | `min-pass-rate` | unset | Minimum fraction of eval cases that must pass (`0`-`1`). |
 | `min-score-average` | unset | Minimum average eval score across scored cases (`0`-`1`). |
+| `below-minimum` | `failure` | Result when a report misses a minimum: `failure` or `neutral`. Hard failures still fail. |
 | `max-annotations` | unset | Maximum number of failure annotations to publish. Check Run annotations are capped at 50 by GitHub. |
 | `max-failures` | unset | Maximum number of detailed failures to include in summaries and checks. |
 
@@ -269,7 +287,7 @@ on the reducer.
 
 | Output | Description |
 | --- | --- |
-| `status` | Effective CI status: `passed` or `failed`. Follows the gate when one is configured; otherwise mirrors the raw report. |
+| `status` | Effective CI status: `passed`, `failed`, or `neutral`. Follows the gate when one is configured; otherwise mirrors the raw report. |
 | `results-count` | Number of Vitest JSON result files included. |
 | `evals-total` | Total eval cases included in the report. |
 | `evals-passed` | Passed eval cases included in the report. |
