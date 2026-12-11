@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { ToolExecutionOptions } from "ai";
+import { generateText, type ToolExecutionOptions } from "ai";
+import { MockLanguageModelV3 } from "ai/test";
 import { afterEach, expect, test, vi } from "vitest";
 import {
   describeEval,
@@ -601,6 +602,60 @@ test("supports run as the custom entrypoint", async () => {
     status: "approved",
     input: "Refund invoice inv_123",
   });
+});
+
+test("infers app output from getter-backed generateText results", async () => {
+  const harness = aiSdkHarness({
+    run: async ({ input }) =>
+      generateText({
+        model: new MockLanguageModelV3({
+          doGenerate: async () => ({
+            content: [{ type: "text", text: `approved: ${input}` }],
+            finishReason: { unified: "stop", raw: "stop" },
+            usage: {
+              inputTokens: {
+                total: 3,
+                noCache: 3,
+                cacheRead: 0,
+                cacheWrite: 0,
+              },
+              outputTokens: { total: 2, text: 2, reasoning: 0 },
+            },
+            warnings: [],
+          }),
+        }),
+        prompt: input,
+      }),
+  });
+
+  const result = await harness.run(
+    "Refund invoice inv_123",
+    createHarnessContext({}),
+  );
+
+  expect(result.output).toBe("approved: Refund invoice inv_123");
+});
+
+test("skips output getters that throw", async () => {
+  class ResultWithoutStructuredOutput {
+    get output(): never {
+      throw new Error("No output specified.");
+    }
+
+    get text() {
+      return "approved";
+    }
+  }
+  const harness = aiSdkHarness({
+    run: async () => new ResultWithoutStructuredOutput(),
+  });
+
+  const result = await harness.run(
+    "Refund invoice inv_123",
+    createHarnessContext({}),
+  );
+
+  expect(result.output).toBe("approved");
 });
 
 test("does not infer app output from arbitrary custom result shapes", async () => {

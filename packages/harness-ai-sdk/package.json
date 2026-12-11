@@ -35,7 +35,7 @@
     "build": "tsup --config ./tsup.config.ts"
   },
   "peerDependencies": {
-    "ai": ">=4 <7",
+    "ai": ">=4 <8",
     "vitest-evals": "*"
   },
   "devDependencies": {

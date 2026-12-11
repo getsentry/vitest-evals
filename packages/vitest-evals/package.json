@@ -70,7 +70,7 @@
     "@vitest-evals/report-ui": "workspace:*"
   },
   "peerDependencies": {
-    "ai": ">=4 <7",
+    "ai": ">=4 <8",
     "tinyrainbow": ">=2 <4",
     "vitest": ">=5 <6",
     "zod": ">=3 <5"

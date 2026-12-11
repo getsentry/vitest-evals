@@ -1170,9 +1170,21 @@ function resolveOutput(result: unknown): JsonValue | undefined {
   const resultRecord = result as Record<string, unknown>;
 
   for (const key of candidates) {
-    if (Object.prototype.hasOwnProperty.call(resultRecord, key)) {
-      return toOutputValue(resultRecord[key]);
+    // AI SDK results expose these as prototype getters, so an own-property
+    // check misses them. A getter can also throw, as `output` does on SDK
+    // versions where no structured output was requested; skip it then.
+    if (!(key in resultRecord)) {
+      continue;
     }
+
+    let value: unknown;
+    try {
+      value = resultRecord[key];
+    } catch {
+      continue;
+    }
+
+    return toOutputValue(value);
   }
 
   return undefined;
