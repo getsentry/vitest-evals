@@ -234,7 +234,7 @@ importers:
         specifier: workspace:*
         version: link:../report-ui
       ai:
-        specifier: '>=4 <7'
+        specifier: '>=4 <8'
         version: 6.0.141(zod@4.3.6)
       tinyrainbow:
         specifier: '>=2 <4'
