@@ -68,16 +68,6 @@ jobs:
       - name: Check GitHub Action bundle on the merge result
         run: sh scripts/check-action-bundle.sh
 
-      - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v4
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-        with:
-          directory: ./coverage/
-          flags: unittests
-          name: codecov-unittests
-          fail_ci_if_error: false
-
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@cf701569b05ccdd861a76b8607a66d76f6fd4857
         if: ${{ !cancelled() }}
