@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit",
     "test": "dotenv -e .env -e .env.local -- vitest run packages apps scripts --config=./vitest.config.ts --reporter=./packages/vitest-evals/src/reporter.ts",
     "test:watch": "dotenv -e .env -e .env.local -- vitest packages apps scripts --config=./vitest.config.ts --reporter=./packages/vitest-evals/src/reporter.ts",
-    "test:ci": "dotenv -e .env -e .env.local -- vitest run packages apps scripts --config=./vitest.config.ts --coverage --reporter=./packages/vitest-evals/src/reporter.ts --reporter=junit --outputFile=tests.junit.xml",
+    "test:ci": "dotenv -e .env -e .env.local -- vitest run packages apps scripts --config=./vitest.config.ts --reporter=./packages/vitest-evals/src/reporter.ts --reporter=junit --outputFile=tests.junit.xml",
     "test:visual": "pnpm --filter @vitest-evals/report-ui run test:visual"
   },
   "repository": {
@@ -39,7 +39,6 @@
     "@ai-sdk/openai": "^3.0.48",
     "@biomejs/biome": "^1.9.4",
     "@types/node": "^25.5.0",
-    "@vitest/coverage-v8": "^5.1.0",
     "ai": "^6.0.141",
     "autoevals": "^0.0.132",
     "dotenv-cli": "^8.0.0",
